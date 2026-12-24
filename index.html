@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>업무 채팅</title>
+  <link id="favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23222222'/%3E%3C/svg%3E" />
   <style>
     body { margin: 0; font-family: system-ui, sans-serif; background: #b2c7d9; display: flex; justify-content: center; }
     .app { position: relative; width: 100%; max-width: 760px; height: 100vh; display: flex; flex-direction: column; background: #b2c7d9; }
@@ -72,6 +73,9 @@
       measurementId: "G-4851KMC4EZ"
     };
 
+    const NORMAL_ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23222222'/%3E%3C/svg%3E";
+    const ALERT_ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23FEE500' stroke='%23111111' stroke-width='4'/%3E%3Ccircle cx='48' cy='16' r='10' fill='%23EF4444'/%3E%3C/svg%3E";
+
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
     const msgsQuery = query(ref(db, "rooms/main/messages"), limitToLast(200));
@@ -79,6 +83,7 @@
     sessionStorage.removeItem("chat_auth");
     sessionStorage.removeItem("chat_nick");
 
+    const faviconEl = document.getElementById("favicon");
     const lockScreen = document.getElementById("lockScreen");
     const lockForm = document.getElementById("lockForm");
     const nickInput = document.getElementById("nickInput");
@@ -94,10 +99,39 @@
     let myNick = "";
     let isAuthed = false;
     let isSubscribed = false;
+    let initialLoadDone = false;
+    let unreadCount = 0;
     const seenIds = new Set();
 
     function escapeHtml(s) {
       return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    function updateTabAlert() {
+      if (unreadCount > 0) {
+        faviconEl.href = ALERT_ICON;
+        document.title = `(${unreadCount}) 새 메시지 - 업무 채팅`;
+      } else {
+        faviconEl.href = NORMAL_ICON;
+        document.title = "업무 채팅";
+      }
+    }
+
+    function clearTabAlert() {
+      unreadCount = 0;
+      updateTabAlert();
+    }
+
+    function showDesktopAlert(sender, text) {
+      if (!("Notification" in window)) return;
+      if (Notification.permission === "granted") {
+        const n = new Notification(`${sender}님의 새 메시지`, { body: text });
+        n.onclick = () => {
+          window.focus();
+          clearTabAlert();
+          n.close();
+        };
+      }
     }
 
     function appendMsg(id, m) {
@@ -109,6 +143,12 @@
       div.innerHTML = `${!isMe ? `<div class="sender">${escapeHtml(m.sender)}</div>` : ""}${escapeHtml(m.text)}<div class="meta">${escapeHtml(m.time || "")}</div>`;
       msgsEl.appendChild(div);
       msgsEl.scrollTop = msgsEl.scrollHeight;
+
+      if (initialLoadDone && !isMe && (document.hidden || !document.hasFocus())) {
+        unreadCount += 1;
+        updateTabAlert();
+        showDesktopAlert(m.sender || "상대방", m.text || "");
+      }
     }
 
     function setComposerEnabled(enabled) {
@@ -119,10 +159,12 @@
 
     function lockRoom(message = "") {
       isAuthed = false;
+      initialLoadDone = false;
       myNick = "";
       meBadge.textContent = "미인증";
       msgsEl.innerHTML = "";
       seenIds.clear();
+      clearTabAlert();
       if (isSubscribed) {
         off(msgsQuery);
         isSubscribed = false;
@@ -135,7 +177,12 @@
       nickInput.focus();
     }
 
-    lockForm.addEventListener("submit", e => {
+    window.addEventListener("focus", clearTabAlert);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) clearTabAlert();
+    });
+
+    lockForm.addEventListener("submit", async e => {
       e.preventDefault();
       const enteredNick = nickInput.value.trim();
       if (!enteredNick) {
@@ -149,8 +196,13 @@
         return;
       }
 
+      if ("Notification" in window && Notification.permission === "default") {
+        try { await Notification.requestPermission(); } catch (_) {}
+      }
+
       myNick = enteredNick;
       isAuthed = true;
+      initialLoadDone = false;
       lockErr.textContent = "";
       pwInput.value = "";
       lockScreen.style.display = "none";
@@ -161,6 +213,7 @@
       if (!isSubscribed) {
         isSubscribed = true;
         onChildAdded(msgsQuery, snap => appendMsg(snap.key, snap.val()));
+        setTimeout(() => { initialLoadDone = true; }, 1200);
       }
     });
 
