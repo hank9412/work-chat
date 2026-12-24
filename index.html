@@ -6,45 +6,52 @@
   <title>업무 채팅</title>
   <style>
     body { margin: 0; font-family: system-ui, sans-serif; background: #b2c7d9; display: flex; justify-content: center; }
-    .app { width: 100%; max-width: 760px; height: 100vh; display: flex; flex-direction: column; background: #b2c7d9; }
-    header { background: #fff; padding: 12px 16px; font-weight: 700; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .app { position: relative; width: 100%; max-width: 760px; height: 100vh; display: flex; flex-direction: column; background: #b2c7d9; }
+    header { background: #fff; padding: 12px 16px; font-weight: 700; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; align-items: center; gap: 8px; z-index: 10; }
+    .stage { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
     .msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
     .msg { max-width: 75%; padding: 10px 12px; border-radius: 10px; background: #fff; align-self: flex-start; white-space: pre-wrap; }
     .me { background: #fee500; align-self: flex-end; }
     .sender { font-size: 11px; font-weight: 700; color: #333; margin-bottom: 2px; }
     .meta { font-size: 11px; color: #555; margin-top: 4px; }
-    form { display: flex; gap: 8px; padding: 10px; background: #fff; }
-    input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; }
-    button { padding: 10px 16px; border: 0; border-radius: 6px; background: #222; color: #fff; cursor: pointer; }
-    .btn-sm { padding: 6px 10px; font-size: 12px; background: #475569; }
-    .lock { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.92); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
-    .lock-card { background: #fff; padding: 24px; border-radius: 12px; width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 10px; }
+    .lock-overlay { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20; }
+    .lock-card { background: #fff; padding: 20px; border-radius: 12px; width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
     .err { color: #c00; font-size: 13px; min-height: 18px; }
+    form.composer { position: relative; z-index: 30; display: flex; gap: 8px; padding: 10px; background: #fff; border-top: 1px solid #ddd; }
+    input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; }
+    input:disabled { background: #f1f5f9; color: #94a3b8; }
+    button { padding: 10px 16px; border: 0; border-radius: 6px; background: #222; color: #fff; cursor: pointer; }
+    button:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; background: #475569; }
   </style>
 </head>
 <body>
-  <div id="lockScreen" class="lock">
-    <form id="lockForm" class="lock-card" autocomplete="off">
-      <div style="font-weight:700; font-size:18px;">업무 채팅방 입장</div>
-      <input id="nickInput" name="nickname" placeholder="닉네임 입력 (매번 새로 입력)" autocomplete="off" required />
-      <input id="pwInput" name="room-pass" type="password" placeholder="지정 비밀번호 입력" autocomplete="new-password" required />
-      <button type="submit">입장</button>
-      <div id="lockErr" class="err"></div>
-    </form>
-  </div>
-
   <div class="app">
     <header>
       <span>업무 채팅방</span>
       <div style="display:flex; align-items:center; gap:8px;">
-        <span id="meBadge" style="font-size:12px; color:#555;"></span>
+        <span id="meBadge" style="font-size:12px; color:#555;">미인증</span>
         <button id="lockBtn" type="button" class="btn-sm">잠금/퇴장</button>
       </div>
     </header>
-    <div id="msgs" class="msgs"></div>
-    <form id="chatForm">
-      <input id="msgInput" placeholder="메시지 입력..." autocomplete="off" required />
-      <button type="submit">전송</button>
+
+    <div class="stage">
+      <div id="msgs" class="msgs"></div>
+
+      <div id="lockScreen" class="lock-overlay">
+        <form id="lockForm" class="lock-card" autocomplete="off">
+          <div style="font-weight:700; font-size:17px;">업무 채팅방 입장</div>
+          <input id="nickInput" name="nickname" placeholder="닉네임 입력 (매번 새로 입력)" autocomplete="off" required />
+          <input id="pwInput" name="room-pass" type="password" placeholder="지정 비밀번호 입력" autocomplete="new-password" required />
+          <button type="submit">입장</button>
+          <div id="lockErr" class="err"></div>
+        </form>
+      </div>
+    </div>
+
+    <form id="chatForm" class="composer">
+      <input id="msgInput" placeholder="입장 후 메시지를 입력하세요..." autocomplete="off" disabled required />
+      <button id="sendBtn" type="submit" disabled>전송</button>
     </form>
   </div>
 
@@ -69,7 +76,6 @@
     const db = getDatabase(app);
     const msgsQuery = query(ref(db, "rooms/main/messages"), limitToLast(200));
 
-    // 혹시 이전에 남아있던 세션/로컬 키가 있으면 정리
     sessionStorage.removeItem("chat_auth");
     sessionStorage.removeItem("chat_nick");
 
@@ -83,6 +89,7 @@
     const msgsEl = document.getElementById("msgs");
     const chatForm = document.getElementById("chatForm");
     const msgInput = document.getElementById("msgInput");
+    const sendBtn = document.getElementById("sendBtn");
 
     let myNick = "";
     let isAuthed = false;
@@ -93,4 +100,91 @@
       return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     }
 
-    function appendMsg
+    function appendMsg(id, m) {
+      if (!isAuthed || seenIds.has(id)) return;
+      seenIds.add(id);
+      const isMe = m.sender === myNick;
+      const div = document.createElement("div");
+      div.className = `msg ${isMe ? "me" : ""}`;
+      div.innerHTML = `${!isMe ? `<div class="sender">${escapeHtml(m.sender)}</div>` : ""}${escapeHtml(m.text)}<div class="meta">${escapeHtml(m.time || "")}</div>`;
+      msgsEl.appendChild(div);
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+    }
+
+    function setComposerEnabled(enabled) {
+      msgInput.disabled = !enabled;
+      sendBtn.disabled = !enabled;
+      msgInput.placeholder = enabled ? "메시지 입력..." : "입장 후 메시지를 입력하세요...";
+    }
+
+    function lockRoom(message = "") {
+      isAuthed = false;
+      myNick = "";
+      meBadge.textContent = "미인증";
+      msgsEl.innerHTML = "";
+      seenIds.clear();
+      if (isSubscribed) {
+        off(msgsQuery);
+        isSubscribed = false;
+      }
+      setComposerEnabled(false);
+      nickInput.value = "";
+      pwInput.value = "";
+      lockErr.textContent = message;
+      lockScreen.style.display = "flex";
+      nickInput.focus();
+    }
+
+    lockForm.addEventListener("submit", e => {
+      e.preventDefault();
+      const enteredNick = nickInput.value.trim();
+      if (!enteredNick) {
+        lockErr.textContent = "닉네임을 입력하세요.";
+        return;
+      }
+      if (pwInput.value !== ROOM_PASSWORD) {
+        lockErr.textContent = "비밀번호가 틀렸습니다.";
+        pwInput.value = "";
+        pwInput.focus();
+        return;
+      }
+
+      myNick = enteredNick;
+      isAuthed = true;
+      lockErr.textContent = "";
+      pwInput.value = "";
+      lockScreen.style.display = "none";
+      meBadge.textContent = `${myNick} 접속중`;
+      setComposerEnabled(true);
+      msgInput.focus();
+
+      if (!isSubscribed) {
+        isSubscribed = true;
+        onChildAdded(msgsQuery, snap => appendMsg(snap.key, snap.val()));
+      }
+    });
+
+    lockBtn.addEventListener("click", () => lockRoom());
+
+    chatForm.addEventListener("submit", async e => {
+      e.preventDefault();
+      const text = msgInput.value.trim();
+      if (!isAuthed || !text || !myNick) return;
+      const time = new Date().toLocaleString("ko-KR");
+
+      await push(ref(db, "rooms/main/messages"), { sender: myNick, text, time });
+      msgInput.value = "";
+
+      if (WEB_APP_URL.startsWith("https://")) {
+        fetch(WEB_APP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          body: JSON.stringify({ sender: myNick, text })
+        }).catch(() => {});
+      }
+    });
+
+    lockRoom();
+  </script>
+</body>
+</html>
