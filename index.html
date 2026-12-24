@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -7,71 +8,123 @@
 <style>
 * { box-sizing:border-box; }
 body {
-  margin:0; font-family:system-ui,sans-serif;
-  background:#b2c7d9; display:flex; justify-content:center;
+  margin:0;
+  font-family:system-ui,sans-serif;
+  background:#b2c7d9;
+  display:flex;
+  justify-content:center;
 }
 .app {
-  width:100%; max-width:760px; height:100vh;
-  display:flex; flex-direction:column; background:#b2c7d9;
+  width:100%;
+  max-width:760px;
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+  background:#b2c7d9;
 }
 header {
-  background:white; padding:13px 16px; font-weight:700;
+  background:white;
+  padding:13px 16px;
+  font-weight:700;
   border-bottom:1px solid #ddd;
-  display:flex; justify-content:space-between; align-items:center;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
 }
 button {
-  border:0; border-radius:7px; padding:10px 15px;
-  background:#222; color:white; cursor:pointer;
+  border:0;
+  border-radius:7px;
+  padding:10px 15px;
+  background:#222;
+  color:white;
+  cursor:pointer;
 }
 button:disabled { opacity:.5; cursor:not-allowed; }
 .btn-sm { padding:7px 11px; font-size:12px; background:#475569; }
-.stage { flex:1; min-height:0; position:relative; display:flex; flex-direction:column; }
+.stage {
+  flex:1;
+  min-height:0;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+}
 .screen { flex:1; overflow-y:auto; padding:18px; }
 .panel {
-  background:white; border-radius:12px; padding:20px;
-  max-width:440px; margin:30px auto;
-  display:flex; flex-direction:column; gap:12px;
+  background:white;
+  border-radius:12px;
+  padding:20px;
+  max-width:440px;
+  margin:30px auto;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
   box-shadow:0 5px 18px #0001;
 }
 h2 { font-size:19px; margin:0 0 5px; }
 input {
-  width:100%; padding:12px; border:1px solid #ccc;
-  border-radius:7px; font-size:15px;
+  width:100%;
+  padding:12px;
+  border:1px solid #ccc;
+  border-radius:7px;
+  font-size:15px;
 }
 .room {
-  background:white; border-radius:10px; padding:15px;
-  margin-bottom:10px; display:flex;
-  justify-content:space-between; align-items:center; gap:10px;
+  background:white;
+  border-radius:10px;
+  padding:15px;
+  margin-bottom:10px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
 }
 .room-name { font-weight:700; overflow-wrap:anywhere; }
 .room-date { font-size:11px; color:#777; margin-top:5px; }
 .empty { text-align:center; color:#64748b; padding:40px 10px; }
 .msgs {
-  flex:1; overflow-y:auto; padding:16px;
-  display:flex; flex-direction:column; gap:10px;
+  flex:1;
+  overflow-y:auto;
+  padding:16px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
 }
 .msg {
-  max-width:78%; padding:10px 12px; border-radius:10px;
-  background:white; align-self:flex-start;
-  white-space:pre-wrap; overflow-wrap:anywhere;
+  max-width:78%;
+  padding:10px 12px;
+  border-radius:10px;
+  background:white;
+  align-self:flex-start;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
 }
 .msg.me { background:#fee500; align-self:flex-end; }
 .sender { font-size:11px; font-weight:700; margin-bottom:3px; }
 .meta { font-size:11px; color:#555; margin-top:4px; }
 .composer {
-  display:flex; gap:8px; padding:10px;
-  background:white; border-top:1px solid #ddd;
+  display:flex;
+  gap:8px;
+  padding:10px;
+  background:white;
+  border-top:1px solid #ddd;
 }
 .composer input { flex:1; min-width:0; }
 .err { color:#c00; font-size:13px; min-height:18px; }
 .hidden { display:none !important; }
-.actions { display:flex; gap:8px; }
-.actions button { flex:1; }
+.actions { display:flex; gap:6px; flex-shrink:0; }
+.actions button { padding:9px 12px; }
+.delete-btn { background:#dc2626; }
+@media(max-width:400px) {
+  .room { padding:11px; }
+  .actions { gap:4px; }
+  .actions button { padding:8px; font-size:12px; }
+}
 </style>
 </head>
 
 <body>
 <div class="app">
+
 <header>
   <span id="headerTitle">업무 채팅 시스템</span>
   <button id="exitBtn" class="btn-sm hidden">나가기</button>
@@ -79,7 +132,7 @@ input {
 
 <div class="stage">
 
-  <!-- 닉네임 입력 -->
+  <!-- 닉네임 로그인 -->
   <section id="loginScreen" class="screen">
     <div class="panel">
       <h2>업무 채팅방</h2>
@@ -92,7 +145,7 @@ input {
 
   <!-- 채팅방 목록 -->
   <section id="listScreen" class="screen hidden">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:8px;">
       <div>
         <h2>채팅방 목록</h2>
         <small id="welcome"></small>
@@ -115,12 +168,13 @@ input {
     </div>
   </section>
 
-  <!-- 비밀번호 입력 -->
+  <!-- 입장 및 삭제 비밀번호 확인 -->
   <section id="passwordScreen" class="screen hidden">
     <div class="panel">
-      <h2 id="selectedRoomName">채팅방 입장</h2>
+      <h2 id="selectedRoomName">채팅방</h2>
+      <div id="passwordDescription">비밀번호를 입력하세요.</div>
       <input id="roomPwInput" type="password" placeholder="채팅방 비밀번호 입력">
-      <button id="enterBtn">입장하기</button>
+      <button id="enterBtn">확인</button>
       <button id="cancelEnterBtn" class="btn-sm">취소</button>
       <div id="passwordErr" class="err"></div>
     </div>
@@ -142,11 +196,11 @@ input {
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
 import {
-  getDatabase, ref, push, set, get,
-  onValue, onChildAdded, off
+  getDatabase, ref, push, set,
+  onValue, onChildAdded, off, remove
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-/* 기존 Firebase 설정 유지 */
+/* 기존 Firebase 설정 */
 const firebaseConfig = {
   apiKey: "AIzaSyCc5dNq2GMO8I8rrLW8_i34HiBHQBG3Axc",
   authDomain: "work-chat-11534.firebaseapp.com",
@@ -164,7 +218,7 @@ const WEB_APP_URL =
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
-/* 데이터 경로 */
+/* Firebase 데이터 경로 */
 const roomListRef = ref(db, "rooms/main/roomList");
 
 let myNick = "";
@@ -198,8 +252,7 @@ function showError(id, message) {
   $(id).textContent = message;
 }
 
-/* 비밀번호 해시
-   서버 인증이 아닌 클라이언트 측 해시 방식 */
+/* 비밀번호 해시 */
 async function hashPassword(roomId, password) {
   const data = new TextEncoder().encode(roomId + ":" + password);
   const hash = await crypto.subtle.digest("SHA-256", data);
@@ -229,18 +282,24 @@ onValue(roomListRef, snapshot => {
   renderRooms();
 });
 
+/* 채팅방 목록 출력 */
 function renderRooms() {
   const list = $("roomList");
   list.replaceChildren();
 
   const rooms = Object.entries(roomsCache)
-    .filter(([id, room]) => room && room.name && room.passwordHash)
-    .sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+    .filter(([id, room]) =>
+      room && room.name && room.passwordHash
+    )
+    .sort((a, b) =>
+      (b[1].createdAt || 0) - (a[1].createdAt || 0)
+    );
 
   if (rooms.length === 0) {
     const empty = document.createElement("div");
     empty.className = "empty";
-    empty.textContent = "생성된 채팅방이 없습니다. 첫 번째 방을 만들어보세요.";
+    empty.textContent =
+      "생성된 채팅방이 없습니다. 첫 번째 방을 만들어보세요.";
     list.appendChild(empty);
     return;
   }
@@ -250,29 +309,64 @@ function renderRooms() {
     item.className = "room";
 
     const info = document.createElement("div");
+
     const name = document.createElement("div");
     name.className = "room-name";
     name.textContent = room.name;
 
     const date = document.createElement("div");
     date.className = "room-date";
-    date.textContent = "비밀번호 필요 · " +
+    date.textContent =
+      "비밀번호 필요 · " +
       new Date(room.createdAt || Date.now()).toLocaleDateString("ko-KR");
 
     info.append(name, date);
 
+    const buttons = document.createElement("div");
+    buttons.className = "actions";
+
+    /* 입장 버튼 */
     const enter = document.createElement("button");
     enter.textContent = "입장";
+
     enter.addEventListener("click", () => {
-      selectedRoom = { id, ...room };
-      $("selectedRoomName").textContent = room.name;
+      selectedRoom = {
+        id,
+        ...room,
+        action: "enter"
+      };
+
+      $("selectedRoomName").textContent = room.name + " 입장";
+      $("passwordDescription").textContent = "채팅방 비밀번호를 입력하세요.";
       $("roomPwInput").value = "";
       showError("passwordErr", "");
       showScreen("passwordScreen");
       $("roomPwInput").focus();
     });
 
-    item.append(info, enter);
+    /* 삭제 버튼 */
+    const del = document.createElement("button");
+    del.textContent = "삭제";
+    del.className = "delete-btn";
+
+    del.addEventListener("click", () => {
+      selectedRoom = {
+        id,
+        ...room,
+        action: "delete"
+      };
+
+      $("selectedRoomName").textContent = room.name + " 삭제";
+      $("passwordDescription").textContent =
+        "삭제하려면 채팅방 비밀번호를 입력하세요.";
+      $("roomPwInput").value = "";
+      showError("passwordErr", "");
+      showScreen("passwordScreen");
+      $("roomPwInput").focus();
+    });
+
+    buttons.append(enter, del);
+    item.append(info, buttons);
     list.appendChild(item);
   });
 }
@@ -328,19 +422,23 @@ $("createBtn").addEventListener("click", async () => {
     selectedRoom = {
       id: roomId,
       name,
-      passwordHash
+      passwordHash,
+      action: "enter"
     };
 
     $("createBtn").disabled = false;
     await enterRoom();
+
   } catch (error) {
     console.error(error);
+    showError("createErr",
+      "방 생성 실패: Firebase 권한 또는 연결을 확인하세요.");
+  } finally {
     $("createBtn").disabled = false;
-    showError("createErr", "방 생성 실패: Firebase 권한 또는 연결을 확인하세요.");
   }
 });
 
-/* 비밀번호 확인 */
+/* 입장 및 삭제 비밀번호 확인 */
 $("enterBtn").addEventListener("click", async () => {
   if (!selectedRoom) return;
 
@@ -359,29 +457,68 @@ $("enterBtn").addEventListener("click", async () => {
     if (hash !== selectedRoom.passwordHash) {
       showError("passwordErr", "비밀번호가 틀렸습니다.");
       $("roomPwInput").value = "";
-      $("enterBtn").disabled = false;
+      $("roomPwInput").focus();
       return;
     }
 
-    await enterRoom();
+    /* 삭제 기능 */
+    if (selectedRoom.action === "delete") {
+      const confirmed = confirm(
+        `"${selectedRoom.name}" 채팅방과 모든 메시지를 삭제할까요?\n\n삭제 후 복구할 수 없습니다.`
+      );
+
+      if (!confirmed) return;
+
+      /* 메시지 먼저 삭제 */
+      await remove(
+        ref(db, `rooms/main/roomMessages/${selectedRoom.id}`)
+      );
+
+      /* 채팅방 정보 삭제 */
+      await remove(
+        ref(db, `rooms/main/roomList/${selectedRoom.id}`)
+      );
+
+      selectedRoom = null;
+
+      alert("채팅방과 모든 메시지가 삭제되었습니다.");
+      showScreen("listScreen");
+
+    } else {
+      await enterRoom();
+    }
+
   } catch (error) {
     console.error(error);
-    showError("passwordErr", "입장 중 오류가 발생했습니다.");
+    showError("passwordErr",
+      "처리 중 오류가 발생했습니다. Firebase 권한을 확인하세요.");
+  } finally {
+    $("enterBtn").disabled = false;
   }
-
-  $("enterBtn").disabled = false;
 });
 
+/* 비밀번호 Enter 키 */
 $("roomPwInput").addEventListener("keydown", e => {
   if (e.key === "Enter") $("enterBtn").click();
 });
 
+/* 취소 */
 $("cancelEnterBtn").addEventListener("click", () => {
   selectedRoom = null;
   showScreen("listScreen");
 });
 
-/* 채팅방 입장 및 메시지 불러오기 */
+/* 채팅방 메시지 구독 해제 */
+function leaveRoomListener() {
+  if (currentMessagesRef && messageListener) {
+    off(currentMessagesRef, "child_added", messageListener);
+  }
+
+  currentMessagesRef = null;
+  messageListener = null;
+}
+
+/* 채팅방 입장 */
 async function enterRoom() {
   if (!selectedRoom) return;
 
@@ -397,9 +534,10 @@ async function enterRoom() {
     `rooms/main/roomMessages/${selectedRoom.id}`
   );
 
-  messageListener = onChildAdded(currentMessagesRef, snapshot => {
-    appendMsg(snapshot.key, snapshot.val());
-  });
+  messageListener = onChildAdded(
+    currentMessagesRef,
+    snapshot => appendMsg(snapshot.key, snapshot.val())
+  );
 
   $("msgInput").focus();
 }
@@ -444,7 +582,6 @@ $("chatForm").addEventListener("submit", async e => {
 
   try {
     const messageRef = push(currentMessagesRef);
-
     const time = new Date().toLocaleString("ko-KR");
 
     await set(messageRef, {
@@ -456,7 +593,7 @@ $("chatForm").addEventListener("submit", async e => {
 
     $("msgInput").value = "";
 
-    /* 기존 Google Apps Script 알림 연동 유지 */
+    /* 기존 Google Apps Script 알림 연동 */
     if (WEB_APP_URL.startsWith("https://")) {
       fetch(WEB_APP_URL, {
         method: "POST",
@@ -472,22 +609,13 @@ $("chatForm").addEventListener("submit", async e => {
   } catch (error) {
     console.error(error);
     alert("메시지 전송에 실패했습니다. Firebase 연결을 확인하세요.");
+  } finally {
+    $("sendBtn").disabled = false;
+    $("msgInput").focus();
   }
-
-  $("sendBtn").disabled = false;
-  $("msgInput").focus();
 });
 
 /* 채팅방 나가기 */
-function leaveRoomListener() {
-  if (currentMessagesRef && messageListener) {
-    off(currentMessagesRef, "child_added", messageListener);
-  }
-
-  currentMessagesRef = null;
-  messageListener = null;
-}
-
 $("exitBtn").addEventListener("click", () => {
   leaveRoomListener();
 
