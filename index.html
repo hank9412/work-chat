@@ -538,7 +538,7 @@ async function enterRoom() {
   messageListener = onChildAdded(currentMessagesRef, snapshot => {
     const message = snapshot.val();
     appendMsg(snapshot.key, message);
-    if (window.parent !== window && message?.sender !== myNick && Number(message?.createdAt) >= joinedAt) {
+    if (window.parent !== window && Number(message?.createdAt) >= joinedAt) {
       window.parent.postMessage(
         { type: "hiwin-work-chat:new-message" },
         "https://hiwin-sales-tracker-20261229.lacycookie16.chatgpt.site"
