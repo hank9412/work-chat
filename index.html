@@ -127,6 +127,7 @@ input {
 
 <header>
   <span id="headerTitle">업무 채팅 시스템</span>
+  <button id="desktopAlerts" class="btn-sm hidden" type="button" aria-pressed="false">윈도우 알림 켜기</button>
   <button id="exitBtn" class="btn-sm hidden">나가기</button>
 </header>
 
@@ -518,6 +519,28 @@ function leaveRoomListener() {
   messageListener = null;
 }
 
+const alertsButton = $("desktopAlerts");
+const desktopAlertsAvailable = window.parent === window && "Notification" in window;
+const sentHere = new Set();
+
+if (desktopAlertsAvailable) {
+  function updateAlertsButton() {
+    const enabled = Notification.permission === "granted";
+    alertsButton.textContent = enabled ? "윈도우 알림 켜짐" : "윈도우 알림 켜기";
+    alertsButton.setAttribute("aria-pressed", String(enabled));
+  }
+  alertsButton.classList.remove("hidden");
+  updateAlertsButton();
+  window.addEventListener("focus", updateAlertsButton);
+  alertsButton.addEventListener("click", async () => {
+    if (Notification.permission === "default") await Notification.requestPermission();
+    updateAlertsButton();
+    if (Notification.permission === "denied") {
+      alert("주소창 옆 사이트 설정에서 알림을 허용해 주세요.");
+    }
+  });
+}
+
 /* 채팅방 입장 */
 async function enterRoom() {
   if (!selectedRoom) return;
@@ -526,6 +549,7 @@ async function enterRoom() {
 
   $("headerTitle").textContent = selectedRoom.name;
   $("msgs").replaceChildren();
+  sentHere.clear();
 
   showScreen("chatScreen");
 
@@ -538,11 +562,22 @@ async function enterRoom() {
   messageListener = onChildAdded(currentMessagesRef, snapshot => {
     const message = snapshot.val();
     appendMsg(snapshot.key, message);
-    if (window.parent !== window && Number(message?.createdAt) >= joinedAt) {
+    if (!(Number(message?.createdAt) >= joinedAt)) return;
+    if (window.parent !== window) {
       window.parent.postMessage(
         { type: "hiwin-work-chat:new-message" },
         "https://hiwin-sales-tracker-20261229.lacycookie16.chatgpt.site"
       );
+    } else if (desktopAlertsAvailable && Notification.permission === "granted" &&
+               (document.hidden || !document.hasFocus()) && !sentHere.has(snapshot.key)) {
+      const notification = new Notification("업무 채팅", {
+        body: "새 메시지가 도착했습니다.",
+        tag: "work-chat-new-message"
+      });
+      notification.onclick = () => {
+        window.focus();
+        notification.close();
+      };
     }
   });
 
@@ -589,6 +624,8 @@ $("chatForm").addEventListener("submit", async e => {
 
   try {
     const messageRef = push(currentMessagesRef);
+    sentHere.add(messageRef.key);
+    if (sentHere.size > 100) sentHere.delete(sentHere.values().next().value);
     const time = new Date().toLocaleString("ko-KR");
 
     await set(messageRef, {
