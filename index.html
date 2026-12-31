@@ -247,6 +247,7 @@ body[data-theme="excel"] .msg.me .sender { display:block; }
     <div class="chat-workspace">
       <aside id="messageIndex" class="message-index" aria-label="대화 메시지 목록"></aside>
       <div class="message-sheet">
+        <button id="olderMessages" class="btn-sm hidden" type="button">이전 메시지 불러오기</button>
         <div class="sheet-columns" aria-hidden="true"><span>보낸 사람</span><span>메시지</span><span>시각</span></div>
         <div id="msgs" class="msgs"></div>
       </div>
@@ -265,7 +266,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 
 import {
   getDatabase, ref, push, set,
-  onValue, onChildAdded, off, remove
+  onValue, onChildAdded, remove, get, query, orderByKey, endBefore, limitToLast
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 /* 기존 Firebase 설정 */
@@ -293,6 +294,8 @@ let myNick = "";
 let selectedRoom = null;
 let currentMessagesRef = null;
 let messageListener = null;
+const messagePageSize = 100;
+let messageHistory = null;
 let roomsCache = {};
 
 /* 화면 요소 */
@@ -578,13 +581,67 @@ $("cancelEnterBtn").addEventListener("click", () => {
 
 /* 채팅방 메시지 구독 해제 */
 function leaveRoomListener() {
-  if (currentMessagesRef && messageListener) {
-    off(currentMessagesRef, "child_added", messageListener);
-  }
+  messageListener?.();
 
   currentMessagesRef = null;
   messageListener = null;
+  messageHistory = null;
 }
+
+const messagePane = $("msgs");
+const olderButton = $("olderMessages");
+function updateOlderButton() {
+  olderButton.classList.toggle("hidden", !messageHistory?.hasMore);
+  olderButton.disabled = Boolean(messageHistory?.loading);
+  olderButton.textContent = messageHistory?.loading ? "불러오는 중…" :
+    messageHistory?.failed ? "다시 불러오기" : "이전 메시지 불러오기";
+}
+
+async function loadOlderMessages() {
+  const history = messageHistory;
+  if (!history?.hasMore || history.loading || !history.oldest) return;
+  history.loading = true;
+  history.failed = false;
+  updateOlderButton();
+  try {
+    const page = await get(query(currentMessagesRef, orderByKey(), endBefore(history.oldest), limitToLast(messagePageSize)));
+    if (messageHistory !== history) return;
+    const children = [];
+    page.forEach(child => { children.push(child); });
+    const anchor = messagePane.firstElementChild;
+    const anchorTop = anchor?.getBoundingClientRect().top;
+    for (const child of children.slice().reverse()) {
+      if (history.keys.has(child.key)) continue;
+      history.keys.add(child.key);
+      appendMsg(child.key, child.val(), true);
+    }
+    if (children.length) history.oldest = children[0].key;
+    history.hasMore = children.length === messagePageSize;
+    history.loading = false;
+    updateOlderButton();
+    if (anchor) messagePane.scrollTop += anchor.getBoundingClientRect().top - anchorTop;
+    history.lastScrollTop = messagePane.scrollTop;
+  } catch (error) {
+    if (messageHistory !== history) return;
+    history.loading = false;
+    history.failed = true;
+    updateOlderButton();
+    console.error("이전 메시지를 불러오지 못했습니다.", error);
+  }
+}
+
+olderButton.addEventListener("click", loadOlderMessages);
+messagePane.addEventListener("scroll", () => {
+  const history = messageHistory;
+  if (!history) return;
+  const top = messagePane.scrollTop;
+  const movingUp = top < history.lastScrollTop;
+  history.lastScrollTop = top;
+  if (movingUp && top <= 40 && !history.failed) loadOlderMessages();
+});
+messagePane.addEventListener("wheel", event => {
+  if (event.deltaY < 0 && messagePane.scrollTop <= 1 && !messageHistory?.failed) loadOlderMessages();
+}, {passive:true});
 
 const alertsButton = $("desktopAlerts");
 const themeSelect = $("chatTheme");
@@ -638,7 +695,18 @@ async function enterRoom() {
   );
 
   const joinedAt = Date.now();
-  messageListener = onChildAdded(currentMessagesRef, snapshot => {
+  const history = {keys:new Set(), oldest:null, hasMore:false, loading:false, failed:false, lastScrollTop:0, initialCount:0};
+  messageHistory = history;
+  updateOlderButton();
+  const latest = query(currentMessagesRef, orderByKey(), limitToLast(messagePageSize));
+  messageListener = onChildAdded(latest, snapshot => {
+    if (messageHistory !== history || history.keys.has(snapshot.key)) return;
+    history.keys.add(snapshot.key);
+    history.oldest ??= snapshot.key;
+    if (++history.initialCount === messagePageSize) {
+      history.hasMore = true;
+      updateOlderButton();
+    }
     const message = snapshot.val();
     appendMsg(snapshot.key, message);
     if (!(Number(message?.createdAt) >= joinedAt)) return;
@@ -664,7 +732,7 @@ async function enterRoom() {
 }
 
 /* 메시지 출력 */
-function appendMsg(id, message) {
+function appendMsg(id, message, older = false) {
   if (!message) return;
 
   const isMe = message.sender === myNick;
@@ -685,7 +753,6 @@ function appendMsg(id, message) {
   meta.textContent = message.time || "";
 
   div.append(content, meta);
-  $("msgs").appendChild(div);
   const index = $("messageIndex");
   const item = document.createElement("button");
   item.type = "button";
@@ -702,9 +769,16 @@ function appendMsg(id, message) {
     div.scrollIntoView({block:"nearest"});
   });
   const followLatest = !index.firstElementChild || index.firstElementChild.getAttribute("aria-pressed") === "true";
-  index.prepend(item);
-  if (followLatest) select();
-  $("msgs").scrollTop = $("msgs").scrollHeight;
+  if (older) {
+    messagePane.prepend(div);
+    index.append(item);
+  } else {
+    const nearBottom = messagePane.scrollHeight - messagePane.clientHeight - messagePane.scrollTop <= 48;
+    messagePane.append(div);
+    index.prepend(item);
+    if (followLatest) select();
+    if (nearBottom) messagePane.scrollTop = messagePane.scrollHeight;
+  }
 }
 
 /* 메시지 전송 */
