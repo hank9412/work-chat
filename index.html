@@ -162,8 +162,8 @@ body[data-theme="excel"] .msg.me .sender { display:block; }
   }
   body[data-theme="outlook"] .message-index button[aria-pressed="true"] { background:#d8e9fb; box-shadow:inset 4px 0 var(--accent); }
   body[data-theme="outlook"] .msgs { background:white; padding:22px; }
-  body[data-theme="outlook"] .msg:not(.selected-message) { display:none; }
-  body[data-theme="outlook"] .msg { max-width:none; width:100%; border-radius:0; align-self:stretch; background:white; }
+  body[data-theme="outlook"] .msg { max-width:none; width:100%; border-radius:0; align-self:stretch; background:white; border-bottom:1px solid var(--border); }
+  body[data-theme="outlook"] .msg.selected-message { background:#eef5fd; }
   body[data-theme="outlook"] .msg .sender { display:block; font-size:14px; margin-bottom:12px; }
 }
 @media(max-width:400px) {
@@ -696,9 +696,11 @@ function appendMsg(id, message) {
     $("msgs").querySelector(".selected-message")?.classList.remove("selected-message");
     item.setAttribute("aria-pressed", "true");
     div.classList.add("selected-message");
-    $("msgs").scrollTop = 0;
   };
-  item.addEventListener("click", select);
+  item.addEventListener("click", () => {
+    select();
+    div.scrollIntoView({block:"nearest"});
+  });
   const followLatest = !index.firstElementChild || index.firstElementChild.getAttribute("aria-pressed") === "true";
   index.prepend(item);
   if (followLatest) select();
