@@ -131,6 +131,41 @@ body[data-theme] .msg.me { background:var(--mine); }
 header { gap:8px; flex-wrap:wrap; }
 .theme-select { display:flex; align-items:center; gap:5px; font-size:13px; }
 .theme-select select { font:inherit; padding:5px; color:inherit; background:white; border:1px solid var(--border,#bbb); border-radius:6px; }
+.chat-workspace { display:flex; flex:1; min-height:0; }
+.message-sheet { display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; }
+.sheet-columns,.message-index { display:none; }
+body[data-theme="excel"] .app,body[data-theme="outlook"] .app { max-width:1440px; }
+body[data-theme="excel"] .sheet-columns,body[data-theme="excel"] .msg {
+  display:grid; grid-template-columns:minmax(70px,18%) minmax(0,1fr) minmax(85px,21%); width:100%;
+}
+body[data-theme="excel"] .sheet-columns { background:#dcece2; font-weight:650; font-size:13px; }
+body[data-theme="excel"] .msgs {
+  padding:0; gap:0; background:repeating-linear-gradient(#fff 0 30px,#dfe9e2 30px 31px);
+}
+body[data-theme="excel"] .msg {
+  max-width:none; padding:0; align-self:stretch; border-radius:0; min-height:31px; border-bottom:1px solid #dfe9e2;
+}
+body[data-theme="excel"] .msg > *,body[data-theme="excel"] .sheet-columns > span {
+  margin:0; padding:7px 9px; border-right:1px solid #dfe9e2; overflow-wrap:anywhere;
+}
+body[data-theme="excel"] .composer { border-left:4px solid var(--accent); }
+.msg.me .sender { display:none; }
+body[data-theme="excel"] .msg.me .sender { display:block; }
+@media(min-width:760px) {
+  body[data-theme="outlook"] .message-index {
+    display:flex; flex-direction:column; width:30%; min-width:210px; max-width:360px;
+    overflow:auto; border-right:1px solid var(--border); background:#f1f5fa;
+  }
+  body[data-theme="outlook"] .message-index button {
+    text-align:left; border-radius:0; background:transparent; color:#172d44;
+    border-bottom:1px solid #e0e8f0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+  }
+  body[data-theme="outlook"] .message-index button[aria-pressed="true"] { background:#d8e9fb; box-shadow:inset 4px 0 var(--accent); }
+  body[data-theme="outlook"] .msgs { background:white; padding:22px; }
+  body[data-theme="outlook"] .msg:not(.selected-message) { display:none; }
+  body[data-theme="outlook"] .msg { max-width:none; width:100%; border-radius:0; align-self:stretch; background:white; }
+  body[data-theme="outlook"] .msg .sender { display:block; font-size:14px; margin-bottom:12px; }
+}
 @media(max-width:400px) {
   .room { padding:11px; }
   .actions { gap:4px; }
@@ -147,8 +182,8 @@ header { gap:8px; flex-wrap:wrap; }
   <div class="header-tools">
   <label class="theme-select">테마
     <select id="chatTheme">
-      <option value="excel">엑셀풍 · 초록</option>
-      <option value="outlook">아웃룩풍 · 파랑</option>
+      <option value="excel">엑셀풍 · 격자</option>
+      <option value="outlook">아웃룩풍 · 읽기 창</option>
       <option value="kakao" selected>카톡풍 · 노랑</option>
     </select>
   </label>
@@ -209,7 +244,13 @@ header { gap:8px; flex-wrap:wrap; }
 
   <!-- 실제 채팅 -->
   <section id="chatScreen" class="hidden" style="flex:1;min-height:0;display:flex;flex-direction:column;">
-    <div id="msgs" class="msgs"></div>
+    <div class="chat-workspace">
+      <aside id="messageIndex" class="message-index" aria-label="대화 메시지 목록"></aside>
+      <div class="message-sheet">
+        <div class="sheet-columns" aria-hidden="true"><span>보낸 사람</span><span>메시지</span><span>시각</span></div>
+        <div id="msgs" class="msgs"></div>
+      </div>
+    </div>
     <form id="chatForm" class="composer">
       <input id="msgInput" placeholder="메시지를 입력하세요..." maxlength="3000" autocomplete="off" required>
       <button id="sendBtn" type="submit">전송</button>
@@ -586,6 +627,7 @@ async function enterRoom() {
 
   $("headerTitle").textContent = selectedRoom.name;
   $("msgs").replaceChildren();
+  $("messageIndex").replaceChildren();
   sentHere.clear();
 
   showScreen("chatScreen");
@@ -630,12 +672,10 @@ function appendMsg(id, message) {
   const div = document.createElement("div");
   div.className = "msg" + (isMe ? " me" : "");
 
-  if (!isMe) {
-    const sender = document.createElement("div");
-    sender.className = "sender";
-    sender.textContent = message.sender || "알 수 없음";
-    div.appendChild(sender);
-  }
+  const sender = document.createElement("div");
+  sender.className = "sender";
+  sender.textContent = message.sender || "알 수 없음";
+  div.appendChild(sender);
 
   const content = document.createElement("div");
   content.textContent = message.text || "";
@@ -646,6 +686,22 @@ function appendMsg(id, message) {
 
   div.append(content, meta);
   $("msgs").appendChild(div);
+  const index = $("messageIndex");
+  const item = document.createElement("button");
+  item.type = "button";
+  item.textContent = sender.textContent + " · " + (message.text || "메시지");
+  item.setAttribute("aria-pressed", "false");
+  const select = () => {
+    index.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+    $("msgs").querySelector(".selected-message")?.classList.remove("selected-message");
+    item.setAttribute("aria-pressed", "true");
+    div.classList.add("selected-message");
+    $("msgs").scrollTop = 0;
+  };
+  item.addEventListener("click", select);
+  const followLatest = !index.firstElementChild || index.firstElementChild.getAttribute("aria-pressed") === "true";
+  index.prepend(item);
+  if (followLatest) select();
   $("msgs").scrollTop = $("msgs").scrollHeight;
 }
 
@@ -702,6 +758,7 @@ $("exitBtn").addEventListener("click", () => {
 
   selectedRoom = null;
   $("msgs").replaceChildren();
+  $("messageIndex").replaceChildren();
   $("headerTitle").textContent = "업무 채팅 시스템";
 
   showScreen("listScreen");
