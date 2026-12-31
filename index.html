@@ -114,6 +114,23 @@ input {
 .actions { display:flex; gap:6px; flex-shrink:0; }
 .actions button { padding:9px 12px; }
 .delete-btn { background:#dc2626; }
+body[data-theme="excel"] {
+  --surface:#eaf4ee; --accent:#196044; --border:#c2dace; --mine:#cfeada;
+}
+body[data-theme="outlook"] {
+  --surface:#eaf2fc; --accent:#175998; --border:#c6d8ed; --mine:#d6e9ff;
+}
+body[data-theme="kakao"] {
+  --surface:#b2c7d9; --accent:#453438; --border:#d4bd65; --mine:#fee500;
+}
+body[data-theme], body[data-theme] .app { background:var(--surface); }
+body[data-theme] header, body[data-theme] .composer { border-color:var(--border); }
+body[data-theme] button:not(.delete-btn) { background:var(--accent); }
+body[data-theme] .msg.me { background:var(--mine); }
+.header-tools { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:flex-end; }
+header { gap:8px; flex-wrap:wrap; }
+.theme-select { display:flex; align-items:center; gap:5px; font-size:13px; }
+.theme-select select { font:inherit; padding:5px; color:inherit; background:white; border:1px solid var(--border,#bbb); border-radius:6px; }
 @media(max-width:400px) {
   .room { padding:11px; }
   .actions { gap:4px; }
@@ -127,8 +144,17 @@ input {
 
 <header>
   <span id="headerTitle">업무 채팅 시스템</span>
+  <div class="header-tools">
+  <label class="theme-select">테마
+    <select id="chatTheme">
+      <option value="excel">엑셀풍 · 초록</option>
+      <option value="outlook">아웃룩풍 · 파랑</option>
+      <option value="kakao" selected>카톡풍 · 노랑</option>
+    </select>
+  </label>
   <button id="desktopAlerts" class="btn-sm hidden" type="button" aria-pressed="false">윈도우 알림 켜기</button>
   <button id="exitBtn" class="btn-sm hidden">나가기</button>
+  </div>
 </header>
 
 <div class="stage">
@@ -520,6 +546,17 @@ function leaveRoomListener() {
 }
 
 const alertsButton = $("desktopAlerts");
+const themeSelect = $("chatTheme");
+const themeStorageKey = "work-chat-theme";
+try {
+  const savedTheme = localStorage.getItem(themeStorageKey);
+  if (["excel", "outlook", "kakao"].includes(savedTheme)) themeSelect.value = savedTheme;
+} catch {}
+document.body.dataset.theme = themeSelect.value;
+themeSelect.addEventListener("change", () => {
+  document.body.dataset.theme = themeSelect.value;
+  try { localStorage.setItem(themeStorageKey, themeSelect.value); } catch {}
+});
 const desktopAlertsAvailable = window.parent === window && "Notification" in window;
 const sentHere = new Set();
 
