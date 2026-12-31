@@ -123,10 +123,26 @@ body[data-theme="outlook"] {
 body[data-theme="kakao"] {
   --surface:#b2c7d9; --accent:#453438; --border:#d4bd65; --mine:#fee500;
 }
+body[data-theme="plain"] {
+  --surface:#fff; --accent:#fff; --border:#fff; --mine:#fff;
+  color:#000;
+}
 body[data-theme], body[data-theme] .app { background:var(--surface); }
 body[data-theme] header, body[data-theme] .composer { border-color:var(--border); }
 body[data-theme] button:not(.delete-btn) { background:var(--accent); }
 body[data-theme] .msg.me { background:var(--mine); }
+body[data-theme="plain"] button { background:#fff; color:#000; border:1px solid #aaa; }
+body[data-theme="plain"] .panel { box-shadow:none; }
+body[data-theme="plain"] .msgs { gap:0; padding:6px 8px; }
+body[data-theme="plain"] .msg {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,5fr) minmax(0,1.5fr);
+  gap:6px; width:100%; max-width:none; align-self:stretch; align-items:baseline;
+  padding:2px 0; font-size:7pt; line-height:1.35;
+}
+body[data-theme="plain"] .msg .sender,body[data-theme="plain"] .msg .meta {
+  display:block; margin:0; font:inherit; color:inherit;
+}
+body[data-theme="plain"] .msg .meta { text-align:right; }
 .header-tools { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:flex-end; }
 header { gap:8px; flex-wrap:wrap; }
 .theme-select { display:flex; align-items:center; gap:5px; font-size:13px; }
@@ -185,6 +201,7 @@ body[data-theme="excel"] .msg.me .sender { display:block; }
       <option value="excel">엑셀풍 · 격자</option>
       <option value="outlook">아웃룩풍 · 읽기 창</option>
       <option value="kakao" selected>카톡풍 · 노랑</option>
+      <option value="plain">無</option>
     </select>
   </label>
   <button id="desktopAlerts" class="btn-sm hidden" type="button" aria-pressed="false">윈도우 알림 켜기</button>
@@ -648,7 +665,7 @@ const themeSelect = $("chatTheme");
 const themeStorageKey = "work-chat-theme";
 try {
   const savedTheme = localStorage.getItem(themeStorageKey);
-  if (["excel", "outlook", "kakao"].includes(savedTheme)) themeSelect.value = savedTheme;
+  if (["excel", "outlook", "kakao", "plain"].includes(savedTheme)) themeSelect.value = savedTheme;
 } catch {}
 document.body.dataset.theme = themeSelect.value;
 themeSelect.addEventListener("change", () => {
